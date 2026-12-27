@@ -4,7 +4,7 @@ import math
 import threading
 import tempfile
 
-import numpy as np
+from array import array
 from PIL import Image as PILImage, ImageOps
 
 from kivy.app import App
@@ -149,18 +149,19 @@ class CoinDetector:
     def prepare_image(self, image):
         letterboxed, scale, pad_x, pad_y = self.letterbox(image)
 
-        arr = np.asarray(letterboxed, dtype=np.float32)
-        arr /= 255.0
-        arr = np.transpose(arr, (2, 0, 1))
-        arr = np.expand_dims(arr, axis=0)
+        # Пікселі 0..255 -> 0..1, по черзі канали R, G, B
+        lut = [i / 255.0 for i in range(256)]
+        arr = array("f")
+        for channel in letterboxed.split():
+            arr.extend(map(lut.__getitem__, channel.tobytes()))
 
         return letterboxed, arr, scale, pad_x, pad_y
 
     def predict(self, image):
         prepared, input_array, scale, pad_x, pad_y = self.prepare_image(image)
 
-        # Швидке створення Java Direct FloatBuffer з C-contiguous float32 numpy масиву
-        flat_bytes = input_array.astype(np.float32).tobytes()
+        # Швидке створення Java Direct FloatBuffer з масиву float32
+        flat_bytes = input_array.tobytes()
         
         bb = ByteBuffer.allocateDirect(len(flat_bytes))
         bb.order(ByteOrder.nativeOrder())
@@ -180,22 +181,18 @@ class CoinDetector:
         result = self.session.run(inputs)
 
         output = result.get(0).getValue()
-        output_np = np.array(output, dtype=np.float32)
 
         tensor.close()
         result.close()
 
-        return self.decode(output_np, image.size, scale, pad_x, pad_y)
+        return self.decode(output, image.size, scale, pad_x, pad_y)
 
     def decode(self, output, original_size, scale, pad_x, pad_y):
-        output = np.squeeze(output)
+        output = output[0]
 
-        if output.ndim != 2:
-            return []
-
-        if output.shape[0] == 5:
-            predictions = output.T
-        elif output.shape[1] == 5:
+        if len(output) == 5:
+            predictions = zip(*output)
+        elif len(output[0]) == 5:
             predictions = output
         else:
             return []
