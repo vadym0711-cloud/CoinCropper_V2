@@ -9,7 +9,7 @@ source.include_exts = py,onnx,png,jpg,jpeg,kv,atlas
 
 version = 1.0
 
-requirements = python3,kivy,pillow,numpy,pyjnius
+requirements = python3,kivy,pillow,pyjnius
 
 orientation = portrait
 fullscreen = 0
