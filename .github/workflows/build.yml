@@ -42,6 +42,7 @@ jobs:
       - name: Build APK
         env:
           PYTHONFORANDROID_PREREQUISITES_INSTALL_INTERACTIVE: "0"
+          PIP_NO_BINARY: "charset-normalizer"
         run: |
           buildozer android debug
 
