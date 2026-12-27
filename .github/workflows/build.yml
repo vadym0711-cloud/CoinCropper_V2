@@ -31,11 +31,13 @@ jobs:
           python3 -m pip install --upgrade pip
           python3 -m pip install --upgrade buildozer cython
 
-      - name: Show versions
+      - name: Prepare Android SDK
         run: |
-          python3 --version
-          java -version
-          buildozer --version
+          buildozer android debug || true
+          SDK="$HOME/.buildozer/android/platform/android-sdk"
+          yes | "$SDK/tools/bin/sdkmanager" --sdk_root="$SDK" --licenses
+          yes | "$SDK/tools/bin/sdkmanager" --sdk_root="$SDK" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          sed -i '/^\[app\]/a android.skip_update = True' buildozer.spec
 
       - name: Build APK
         env:
