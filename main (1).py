@@ -112,6 +112,7 @@ OrtSession = autoclass("ai.onnxruntime.OrtSession")
 OnnxTensor = autoclass("ai.onnxruntime.OnnxTensor")
 ByteBuffer = autoclass("java.nio.ByteBuffer")
 ByteOrder = autoclass("java.nio.ByteOrder")
+HashMap = autoclass("java.util.HashMap")
 
 
 class CoinDetector:
@@ -174,7 +175,8 @@ class CoinDetector:
             [1, 3, INPUT_SIZE, INPUT_SIZE]
         )
 
-        inputs = {self.input_name: tensor}
+        inputs = HashMap()
+        inputs.put(self.input_name, tensor)
         result = self.session.run(inputs)
 
         output = result.get(0).getValue()
@@ -618,6 +620,7 @@ class CoinCropperApp(App):
         self.success_count = 0
         self.failed_count = 0
         self.processing_index = 0
+        self.last_error = ""
 
         self.tab_select.disabled = True
         self.tab_process.disabled = False
@@ -715,7 +718,7 @@ class CoinCropperApp(App):
                 self.add_result_thumbnail(self.process_grid, temp_path, "failed")
 
             else:
-                best = max(detections, key=lambda x: x["area"])
+                best = max(detections, key=lambda x: x["confidence"])
                 x1, y1, x2, y2 = best["box"]
 
                 width = x2 - x1
@@ -746,6 +749,7 @@ class CoinCropperApp(App):
 
         except Exception as e:
             print("PROCESS ERROR:", e)
+            self.last_error = str(e)[:200]
             self.failed_count += 1
 
             if original:
@@ -803,10 +807,13 @@ class CoinCropperApp(App):
                 f"Знайдено монет: {self.success_count}\n"
                 f"Не знайдено: {self.failed_count}\n\n"
                 f"Файли збережено в Галерею."
+                + (f"\nПомилка: {self.last_error}" if self.last_error else "")
             ),
             font_size=20,
             size_hint_y=None,
-            height=110
+            height=250,
+            text_size=(self.root.width - 40, None),
+            halign="center"
         )
         self.content.add_widget(info)
 
